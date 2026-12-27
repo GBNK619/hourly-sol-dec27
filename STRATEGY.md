@@ -98,3 +98,5 @@ any, belong on stderr. To grade locally from the kit directory:
 ```sh
 node cli/makefun.mjs grade-local --kit . --bot <this-repository> --driver process --worktree
 ```
+
+Validated locally before submission.
