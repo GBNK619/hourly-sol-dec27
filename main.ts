@@ -29,7 +29,8 @@
 //   - Guardrail insurance (>= 8 trades): staggered entries/top-ups normally produce well
 //     over 8 fills; if by scored bar 48 the filled count is still short, small 2.5%-of-equity
 //     probe trades in the strongest symbol are scheduled so the minimum is met before the
-//     last tradable bars, without meaningful cost. If the window ever starts with almost
+//     last tradable bars, without meaningful cost; probes still respect stop-out cooldowns,
+//     so a symbol just stopped out is never immediately re-bought as a probe. If the window ever starts with almost
 //     no history (no warm-up), a defensive SOL/WETH/JITOSOL starter basket is bought first
 //     and then managed by the same rules.
 
@@ -366,7 +367,10 @@ await runBars({
     const needed = 8 - filledTrades;
     const probeSlotsLeft = Math.floor((68 - scored) / 3) + 1;
     if (needed > 0 && scored >= 42 && scored <= 68 && (scored % 3 === 0 || needed > probeSlotsLeft)) {
-      const bestFree = sigs.find((s) => !state.positions.has(s.symbol));
+      // Probes respect stop-out cooldowns too: never re-buy a symbol just stopped out.
+      const bestFree = sigs.find(
+        (s) => !state.positions.has(s.symbol) && (cooldownUntil.get(s.symbol) ?? -1) <= batch.seq,
+      );
       if (bestFree !== undefined && state.positions.size < state.hello.caps.max_open_positions) {
         let amount = equityFraction(state, 0.025);
         const room = state.weightRoom(bestFree.symbol);
